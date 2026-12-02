@@ -21,6 +21,7 @@ import json
 import time
 import io
 import base64
+import queue
 import threading
 import subprocess
 import tempfile
@@ -1011,8 +1012,25 @@ class ClipboardAIAssistant:
         self.hotkey_handle = None
         self.pynput_listener = None
         self.process_lock = threading.Lock()
+        self._ui_queue = queue.SimpleQueue()
+
+    def _ui(self, fn):
+        self._ui_queue.put(fn)
+
+    def _drain_ui_queue(self):
+        while True:
+            try:
+                fn = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                fn()
+            except Exception as e:
+                print(f"[Warn] UI callback failed: {e}")
+        self.root.after(40, self._drain_ui_queue)
 
     def start(self):
+        self.root.after(40, self._drain_ui_queue)
         self._setup_tray()
         self._setup_hotkeys()
         self._start_clipboard_listener()
@@ -1078,7 +1096,7 @@ class ClipboardAIAssistant:
                     pressed.add(name)
                 if combo_armed and target_keys and target_keys.issubset(pressed):
                     combo_armed = False
-                    self._on_secret_hotkey()
+                    self._ui(self._on_secret_hotkey)
 
             def on_release(key):
                 nonlocal combo_armed
@@ -1117,17 +1135,16 @@ class ClipboardAIAssistant:
             return
         self.last_trigger_time = now
 
-        self.root.after(0, self.hud.hide)
+        self._ui(self.hud.hide)
 
         def vision_worker():
             time.sleep(0.06)
             try:
                 b64_img = capture_screen_base64()
-                self.root.after(
-                    0,
+                self._ui(
                     lambda: self.hud.show_message(
                         "Reading screen...", auto_hide=False
-                    ),
+                    )
                 )
 
                 extracted_question = extract_question_from_image(
@@ -1136,27 +1153,24 @@ class ClipboardAIAssistant:
                 if not extracted_question or not extracted_question.strip():
                     raise RuntimeError("Could not extract question text from screen")
 
-                self.root.after(
-                    0,
-                    lambda: self.hud.show_message("Solving...", auto_hide=False),
+                self._ui(
+                    lambda: self.hud.show_message("Solving...", auto_hide=False)
                 )
                 answer = query_llm_text(
                     extracted_question.strip(), self.config, self.key_pool
                 )
                 duration = float(self.config.get("auto_hide_seconds", 4.0))
-                self.root.after(
-                    0,
+                self._ui(
                     lambda: self.hud.show_message(
                         answer, auto_hide=True, duration=duration
-                    ),
+                    )
                 )
             except Exception as e:
                 err_msg = str(e)
-                self.root.after(
-                    0,
+                self._ui(
                     lambda: self.hud.show_message(
                         f"Vision Error: {err_msg}", auto_hide=True, duration=6.0
-                    ),
+                    )
                 )
 
         threading.Thread(target=vision_worker, daemon=True).start()
@@ -1184,7 +1198,7 @@ class ClipboardAIAssistant:
                 time.sleep(0.08)
                 text = self._read_clipboard_text()
                 if text and text.strip():
-                    self.process_text(text.strip())
+                    self._ui(lambda t=text.strip(): self.process_text(t))
             finally:
                 time.sleep(0.05)
                 self.is_internal_copy = False
@@ -1210,7 +1224,7 @@ class ClipboardAIAssistant:
                             time.sleep(0.05)
                             text = self._read_clipboard_text()
                             if text and text.strip():
-                                self.process_text(text.strip())
+                                self._ui(lambda t=text.strip(): self.process_text(t))
                     except Exception:
                         time.sleep(0.2)
             else:
@@ -1228,7 +1242,7 @@ class ClipboardAIAssistant:
                         if text != last_clip:
                             last_clip = text
                             if text and text.strip():
-                                self.process_text(text.strip())
+                                self._ui(lambda t=text.strip(): self.process_text(t))
                     except Exception:
                         time.sleep(0.3)
 
@@ -1290,7 +1304,7 @@ class ClipboardAIAssistant:
                     elif rel_x >= 0.85 and left_seen_time > 0.0:
                         if now - left_seen_time <= 0.65:
                             left_seen_time = 0.0
-                            self.process_screen_vision()
+                            self._ui(self.process_screen_vision)
                         else:
                             left_seen_time = 0.0
                 except Exception:
@@ -1355,27 +1369,23 @@ class ClipboardAIAssistant:
         self.last_processed_text = text
         self.last_trigger_time = now
 
-        self.root.after(
-            0, lambda: self.hud.show_message("Thinking...", auto_hide=False)
-        )
+        self._ui(lambda: self.hud.show_message("Thinking...", auto_hide=False))
 
         def solve_worker():
             try:
                 answer = query_llm_text(text, self.config, self.key_pool)
                 duration = float(self.config.get("auto_hide_seconds", 4.0))
-                self.root.after(
-                    0,
+                self._ui(
                     lambda: self.hud.show_message(
                         answer, auto_hide=True, duration=duration
-                    ),
+                    )
                 )
             except Exception as e:
                 err_msg = str(e)
-                self.root.after(
-                    0,
+                self._ui(
                     lambda: self.hud.show_message(
                         f"Error: {err_msg}", auto_hide=True, duration=6.0
-                    ),
+                    )
                 )
 
         threading.Thread(target=solve_worker, daemon=True).start()
@@ -1395,7 +1405,7 @@ class ClipboardAIAssistant:
             pystray.MenuItem("Clipboard AI Assistant", None, enabled=False),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                "Settings...", lambda: self.root.after(0, self.open_settings)
+                "Settings...", lambda: self._ui(self.open_settings)
             ),
             pystray.MenuItem(
                 "Active",
@@ -1404,10 +1414,10 @@ class ClipboardAIAssistant:
             ),
             pystray.MenuItem(
                 "Capture Screen (Vision Now)",
-                lambda: self.root.after(0, self.process_screen_vision),
+                lambda: self._ui(self.process_screen_vision),
             ),
             pystray.MenuItem(
-                "Test Overlay", lambda: self.root.after(0, self._test_overlay)
+                "Test Overlay", lambda: self._ui(self._test_overlay)
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Exit", self.exit_app),
@@ -1431,11 +1441,10 @@ class ClipboardAIAssistant:
         if self.tray_icon:
             self.tray_icon.title = title
         status_msg = "Assistant Active" if self.is_active else "Assistant Paused"
-        self.root.after(
-            0,
+        self._ui(
             lambda: self.hud.show_message(
                 status_msg, auto_hide=True, duration=2.0
-            ),
+            )
         )
 
     def _test_overlay(self):
@@ -1469,7 +1478,7 @@ class ClipboardAIAssistant:
                 self.pynput_listener.stop()
             if self.tray_icon:
                 self.tray_icon.stop()
-            self.root.after(0, self.root.destroy)
+            self._ui(self.root.destroy)
             os._exit(0)
         except Exception:
             pass

@@ -34,13 +34,46 @@ if [ "$OS_NAME" = "Linux" ] && command -v apt-get >/dev/null 2>&1; then
   fi
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "Error: python3 is required. Please install Python 3.10+ and retry." >&2
+find_python_with_tk() {
+  local candidates=()
+  if [ "$OS_NAME" = "Darwin" ]; then
+    for fw in /Library/Frameworks/Python.framework/Versions/3.*/bin/python3; do
+      [ -x "$fw" ] && candidates+=("$fw")
+    done
+  fi
+  for name in python3.14 python3.13 python3.12 python3.11 python3.10 python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+    if command -v "$name" >/dev/null 2>&1; then
+      candidates+=("$(command -v "$name")")
+    elif [ -x "$name" ]; then
+      candidates+=("$name")
+    fi
+  done
+
+  for py in "${candidates[@]}"; do
+    if "$py" -c "import tkinter, venv" >/dev/null 2>&1; then
+      echo "$py"
+      return 0
+    fi
+  done
+  return 1
+}
+
+PYTHON_BIN="$(find_python_with_tk || true)"
+if [ -z "$PYTHON_BIN" ] && [ "$OS_NAME" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+  echo "Installing python-tk via Homebrew..."
+  brew install python-tk >/dev/null 2>&1 || true
+  PYTHON_BIN="$(find_python_with_tk || true)"
+fi
+
+if [ -z "$PYTHON_BIN" ]; then
+  echo "Error: Python 3 with tkinter and venv support is required." >&2
   exit 1
 fi
 
+echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version 2>&1))"
+
 curl -fsSL "$REPO_ZIP_URL" -o "${TMP_DIR}/repo.zip"
-python3 -m zipfile -e "${TMP_DIR}/repo.zip" "${TMP_DIR}/extracted"
+"$PYTHON_BIN" -m zipfile -e "${TMP_DIR}/repo.zip" "${TMP_DIR}/extracted"
 EXTRACTED_ROOT="$(find "${TMP_DIR}/extracted" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 
 mkdir -p "$INSTALL_DIR"
@@ -49,9 +82,14 @@ cp -f "${EXTRACTED_ROOT}/requirements.txt" "${INSTALL_DIR}/requirements.txt"
 cp -f "${EXTRACTED_ROOT}/config.example.json" "${INSTALL_DIR}/config.example.json"
 
 VENV_DIR="${INSTALL_DIR}/.venv"
+if [ -d "$VENV_DIR" ] && ! "${VENV_DIR}/bin/python" -c "import tkinter" >/dev/null 2>&1; then
+  echo "Recreating virtual environment with tkinter-enabled Python..."
+  rm -rf "$VENV_DIR"
+fi
+
 if [ ! -d "$VENV_DIR" ]; then
   echo "Creating Python virtual environment..."
-  python3 -m venv "$VENV_DIR"
+  "$PYTHON_BIN" -m venv "$VENV_DIR"
 fi
 
 echo "Installing Python dependencies..."
@@ -62,7 +100,7 @@ CONFIG_PATH="${INSTALL_DIR}/config.json"
 RAW_KEYS="${1:-${GROQ_API_KEYS:-${GROQ_API_KEY:-}}}"
 
 if [ -n "${RAW_KEYS// }" ]; then
-  RAW_KEYS="$RAW_KEYS" CONFIG_PATH="$CONFIG_PATH" python3 - <<'PY'
+  RAW_KEYS="$RAW_KEYS" CONFIG_PATH="$CONFIG_PATH" "$PYTHON_BIN" - <<'PY'
 import json, os, re
 
 raw = os.environ.get("RAW_KEYS", "")
@@ -89,13 +127,22 @@ fi
 
 # Stop existing background instance if running
 pkill -f "${INSTALL_DIR}/main.py" >/dev/null 2>&1 || true
+sleep 0.2
 
 # Start detached in background so Terminal can be closed
 cd "$INSTALL_DIR"
 nohup "${VENV_DIR}/bin/python" "${INSTALL_DIR}/main.py" > "${INSTALL_DIR}/app.log" 2>&1 < /dev/null &
+APP_PID=$!
 disown || true
 
-echo "Clipboard AI Assistant started in the background!"
+sleep 1
+if ! kill -0 "$APP_PID" >/dev/null 2>&1; then
+  echo "Error: Clipboard AI Assistant failed to start. Log output:" >&2
+  cat "${INSTALL_DIR}/app.log" >&2 || true
+  exit 1
+fi
+
+echo "Clipboard AI Assistant started in the background (PID ${APP_PID})!"
 echo "Logs: ${INSTALL_DIR}/app.log | Default hotkey: Z"
 if [ "$OS_NAME" = "Darwin" ]; then
   echo "macOS note: Grant Accessibility and Screen Recording permissions to Terminal/Python in System Settings -> Privacy & Security."
