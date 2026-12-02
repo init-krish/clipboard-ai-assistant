@@ -3,168 +3,123 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <title>Clipboard AI Assistant — Cross-Platform Installer</title>
+  <meta name="color-scheme" content="dark">
+  <title>Clipboard AI Assistant</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #f6f8fa;
-      --surface: #ffffff;
-      --surface-code: #0f172a;
-      --text: #111827;
-      --muted: #4b5563;
-      --border: #d1d5db;
-      --accent: #0d6efd;
-      --accent-text: #ffffff;
-      --code-text: #e2e8f0;
-      --ok: #198754;
-      --err: #dc3545;
-
-      @media (prefers-color-scheme: dark) {
-        --bg: #0b0f17;
-        --surface: #111827;
-        --surface-code: #06090f;
-        --text: #f3f4f6;
-        --muted: #9ca3af;
-        --border: #263042;
-        --accent: #3b82f6;
-      }
-
-      @supports (color: light-dark(white, black)) {
-        --bg: light-dark(#f6f8fa, #0b0f17);
-        --surface: light-dark(#ffffff, #111827);
-        --text: light-dark(#111827, #f3f4f6);
-        --muted: light-dark(#4b5563, #9ca3af);
-        --border: light-dark(#d1d5db, #263042);
-        --accent: light-dark(#0d6efd, #3b82f6);
-      }
+      color-scheme: dark;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --code-bg: #0a0e14;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --border: #30363d;
+      --btn-bg: #21262d;
+      --btn-hover: #30363d;
+      --ok: #3fb950;
+      --err: #f85149;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-block-size: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
       background: var(--bg);
       color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       line-height: 1.5;
     }
 
-    header, main, footer {
-      max-inline-size: 860px;
-      margin-inline: auto;
-      padding-inline: 1.25rem;
+    main {
+      inline-size: 100%;
+      max-inline-size: 680px;
     }
 
-    header { padding-block: 2.25rem 1rem; }
-
     h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      line-height: 1.2;
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
 
     .subtitle {
-      margin: 0;
+      margin: 0 0 1.5rem;
       color: var(--muted);
+      font-size: 0.92rem;
     }
 
-    .card {
+    .block {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-block: 1rem;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-block-end: 0.9rem;
     }
 
-    .card h2 {
-      margin: 0 0 0.35rem;
-      font-size: 1.15rem;
-    }
-
-    .card p {
-      margin: 0 0 0.75rem;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    label {
-      display: block;
+    .label {
+      margin: 0 0 0.5rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      font-size: 0.9rem;
-      margin-block-end: 0.35rem;
-    }
-
-    input[type="text"] {
-      inline-size: 100%;
-      padding: 0.6rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.88rem;
+      color: var(--muted);
     }
 
     .copyable {
       position: relative;
       display: flex;
-      align-items: start;
+      align-items: center;
       gap: 0.5rem;
     }
 
     .copyable pre {
       flex: 1;
       margin: 0;
-      background: var(--surface-code);
-      color: var(--code-text);
+      padding: 0.7rem 0.85rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.85rem 3.5rem 0.85rem 0.9rem;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
       overflow-x: auto;
-      font-size: 0.86rem;
-      line-height: 1.45;
+      white-space: pre;
     }
 
-    .copyable .copy {
-      flex: none;
-      order: 1;
+    .copy {
       position: relative;
-    }
-
-    @media (hover: hover) {
-      .copyable { display: block; }
-      .copyable .copy {
-        position: absolute;
-        inset-block-start: 0.5rem;
-        inset-inline-end: 0.5rem;
-      }
+      flex: none;
     }
 
     .copy-button {
-      min-inline-size: 32px;
-      min-block-size: 32px;
-      padding: 0.35rem 0.6rem;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 0.8rem;
-      font-weight: 600;
+      min-inline-size: 62px;
+      min-block-size: 36px;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
       cursor: pointer;
     }
 
-    .copy-button[data-copied] { border-color: var(--ok); }
-    .copy-button[data-failed] { border-color: var(--err); }
+    .copy-button:hover { background: var(--btn-hover); }
+    .copy-button[data-copied] { border-color: var(--ok); color: var(--ok); }
+    .copy-button[data-failed] { border-color: var(--err); color: var(--err); }
 
     .tip {
       position: absolute;
-      inset-block-end: calc(100% + 4px);
+      inset-block-end: calc(100% + 6px);
       inset-inline-end: 0;
       padding: 0.15rem 0.45rem;
       border-radius: 4px;
-      background: var(--surface-code);
-      color: #ffffff;
-      font-size: 0.75rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.74rem;
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
@@ -176,103 +131,55 @@
       opacity: 1;
     }
 
-    ul {
-      margin: 0.5rem 0 0;
-      padding-inline-start: 1.2rem;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
     footer {
-      padding-block: 1.5rem 2.5rem;
+      margin-block-start: 1.25rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      font-size: 0.88rem;
     }
 
-    a { color: var(--accent); }
+    footer a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Clipboard AI Assistant</h1>
-    <p class="subtitle">
-      One-command background installer for Windows, macOS, and Ubuntu / Linux with Groq multi-key failover.
-    </p>
-  </header>
-
   <main>
-    <section class="card" aria-labelledby="keys-heading">
-      <h2 id="keys-heading">Optional: Include Your Groq API Keys Locally</h2>
-      <p>
-        Keys stay in your browser only and are inserted into the command below. If left blank, the installer prompts or opens the Settings window on launch.
-      </p>
-      <label for="groq-keys">Groq API Keys (comma-separated):</label>
-      <input
-        id="groq-keys"
-        type="text"
-        placeholder="gsk_key1,gsk_key2,gsk_key3"
-        autocomplete="off"
-        spellcheck="false"
-      >
-    </section>
+    <h1>Clipboard AI Assistant</h1>
+    <p class="subtitle">Install and run in the background.</p>
 
-    <section class="card" aria-labelledby="win-heading">
-      <h2 id="win-heading">Windows (PowerShell)</h2>
-      <p>Paste in PowerShell and press Enter. Downloads, installs dependencies, starts in the System Tray, and lets you close PowerShell.</p>
+    <section class="block" aria-labelledby="win-label">
+      <h2 id="win-label" class="label">Windows (PowerShell)</h2>
       <div class="copyable">
+        <pre role="region" aria-labelledby="win-label" tabindex="0"><code id="cmd-win">irm https://clipboard-ai-assistant.vercel.app/install.ps1 | iex</code></pre>
         <span class="copy">
           <button type="button" class="copy-button" command="--copy" commandfor="cmd-win" aria-label="Copy Windows PowerShell install command">Copy</button>
           <span class="tip" role="status"></span>
         </span>
-        <pre role="region" aria-label="Windows PowerShell install command" tabindex="0"><code id="cmd-win">irm https://clipboard-ai-assistant.vercel.app/install.ps1 | iex</code></pre>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="unix-heading">
-      <h2 id="unix-heading">macOS &amp; Ubuntu / Linux (Terminal)</h2>
-      <p>Installs into <code>~/.local/share/clipboard-ai-assistant</code> and starts detached in the background.</p>
+    <section class="block" aria-labelledby="unix-label">
+      <h2 id="unix-label" class="label">macOS &amp; Ubuntu / Linux</h2>
       <div class="copyable">
+        <pre role="region" aria-labelledby="unix-label" tabindex="0"><code id="cmd-unix">curl -fsSL https://clipboard-ai-assistant.vercel.app/install.sh | bash</code></pre>
         <span class="copy">
           <button type="button" class="copy-button" command="--copy" commandfor="cmd-unix" aria-label="Copy macOS and Linux install command">Copy</button>
           <span class="tip" role="status"></span>
         </span>
-        <pre role="region" aria-label="macOS and Linux install command" tabindex="0"><code id="cmd-unix">curl -fsSL https://clipboard-ai-assistant.vercel.app/install.sh | bash</code></pre>
       </div>
-      <ul>
-        <li>Default hotkey: <code>Z</code> (Vision screen capture mode), plus Ctrl/Cmd+C auto-query and fast left-to-right mouse swipe.</li>
-        <li>macOS: grant <strong>Accessibility</strong> and <strong>Screen Recording</strong> permissions in System Settings when prompted.</li>
-      </ul>
     </section>
-  </main>
 
-  <footer>
-    Source repository:
-    <a href="https://github.com/init-krish/clipboard-ai-assistant">github.com/init-krish/clipboard-ai-assistant</a>
-  </footer>
+    <footer>
+      <a href="https://github.com/init-krish/clipboard-ai-assistant">GitHub</a>
+    </footer>
+  </main>
 
   <script>
     const origin = window.location.origin;
-    const winCode = document.getElementById("cmd-win");
-    const unixCode = document.getElementById("cmd-unix");
-    const keysInput = document.getElementById("groq-keys");
-
-    function updateCommands() {
-      const raw = keysInput.value.trim();
-      const psUrl = `${origin}/install.ps1`;
-      const shUrl = `${origin}/install.sh`;
-      if (raw) {
-        const escapedPs = raw.replace(/'/g, "''");
-        const escapedSh = raw.replace(/'/g, "'\"'\"'");
-        winCode.textContent = `$env:GROQ_API_KEYS='${escapedPs}'; irm ${psUrl} | iex`;
-        unixCode.textContent = `GROQ_API_KEYS='${escapedSh}' curl -fsSL ${shUrl} | bash`;
-      } else {
-        winCode.textContent = `irm ${psUrl} | iex`;
-        unixCode.textContent = `curl -fsSL ${shUrl} | bash`;
-      }
-    }
-
-    keysInput.addEventListener("input", updateCommands);
-    updateCommands();
+    document.getElementById("cmd-win").textContent = `irm ${origin}/install.ps1 | iex`;
+    document.getElementById("cmd-unix").textContent = `curl -fsSL ${origin}/install.sh | bash`;
 
     const timers = new WeakMap();
     let lastMessage = "";
