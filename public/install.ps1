@@ -98,9 +98,8 @@ if ($RawKeys -and $RawKeys.Trim().Length -gt 0) {
             api_url = "https://api.groq.com/openai/v1/chat/completions"
             temperature = 0.0
             auto_hide_seconds = 4.0
-            enable_copy_trigger = $true
+            enable_copy_trigger = $false
             enable_hotkey_trigger = $true
-            enable_mouse_gesture = $true
             hotkey = "z"
             hotkey_mode = "vision"
         }

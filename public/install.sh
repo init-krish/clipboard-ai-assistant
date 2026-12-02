@@ -114,9 +114,8 @@ if keys:
         "api_url": "https://api.groq.com/openai/v1/chat/completions",
         "temperature": 0.0,
         "auto_hide_seconds": 4.0,
-        "enable_copy_trigger": True,
+        "enable_copy_trigger": False,
         "enable_hotkey_trigger": True,
-        "enable_mouse_gesture": True,
         "hotkey": "z",
         "hotkey_mode": "vision",
     }

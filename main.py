@@ -57,10 +57,9 @@ except Exception:
     win_keyboard = None
 
 try:
-    from pynput import keyboard as pynput_keyboard, mouse as pynput_mouse
+    from pynput import keyboard as pynput_keyboard
 except Exception:
     pynput_keyboard = None
-    pynput_mouse = None
 
 
 UI_FONT = "Segoe UI" if IS_WIN else ("Helvetica Neue" if IS_MAC else "DejaVu Sans")
@@ -97,9 +96,8 @@ DEFAULT_CONFIG = {
         "intended answer. Never ask questions or add notes."
     ),
     "auto_hide_seconds": 4.0,
-    "enable_copy_trigger": True,
+    "enable_copy_trigger": False,
     "enable_hotkey_trigger": True,
-    "enable_mouse_gesture": True,
     "hotkey": "z",
     "hotkey_mode": "vision",
 }
@@ -786,7 +784,7 @@ class SettingsDialog:
         rb_text.pack(anchor="w", padx=16, pady=1)
 
         self.copy_trig_var = tk.BooleanVar(
-            value=self.config.get("enable_copy_trigger", True)
+            value=self.config.get("enable_copy_trigger", False)
         )
         cb_copy = tk.Checkbutton(
             trig_frame,
@@ -822,18 +820,6 @@ class SettingsDialog:
             fg="#6c757d",
             font=(UI_FONT, 8),
         ).pack(side="left", padx=4)
-
-        self.mouse_gesture_var = tk.BooleanVar(
-            value=self.config.get("enable_mouse_gesture", True)
-        )
-        cb_mouse = tk.Checkbutton(
-            trig_frame,
-            text="Enable Fast Mouse Swipe (Left of screen \u2192 Right of screen)",
-            variable=self.mouse_gesture_var,
-            bg="#f8f9fa",
-            font=(UI_FONT, 9),
-        )
-        cb_mouse.pack(anchor="w", padx=8, pady=(2, 4))
 
         self.status_lbl = tk.Label(
             self.win, text="", font=(UI_FONT, 9), bg="#f8f9fa", wraplength=480
@@ -960,7 +946,6 @@ class SettingsDialog:
         self.config["hotkey_mode"] = self.hotkey_mode_var.get()
         self.config["enable_copy_trigger"] = self.copy_trig_var.get()
         self.config["enable_hotkey_trigger"] = self.hotkey_trig_var.get()
-        self.config["enable_mouse_gesture"] = self.mouse_gesture_var.get()
         self.config["hotkey"] = self.hotkey_var.get().strip().lower()
 
         if save_config(self.config):
@@ -1034,7 +1019,6 @@ class ClipboardAIAssistant:
         self._setup_tray()
         self._setup_hotkeys()
         self._start_clipboard_listener()
-        self._start_mouse_gesture_listener()
 
         if self.force_settings or not self.key_pool.get_all_keys():
             self.root.after(800, self.open_settings)
@@ -1067,10 +1051,11 @@ class ClipboardAIAssistant:
                 )
                 print(
                     f"[Info] Registered hotkey: {hk} "
-                    f"(Mode: {self.config.get('hotkey_mode', 'vision')})"
+                    f"(Mode: {self.config.get('hotkey_mode', 'vision')})",
+                    flush=True,
                 )
             except Exception as e:
-                print(f"[Error] Failed to register hotkey '{hk}': {e}")
+                print(f"[Error] Failed to register hotkey '{hk}': {e}", flush=True)
             return
 
         if pynput_keyboard:
@@ -1113,10 +1098,11 @@ class ClipboardAIAssistant:
                 self.pynput_listener.start()
                 print(
                     f"[Info] Registered cross-platform hotkey: {hk} "
-                    f"(Mode: {self.config.get('hotkey_mode', 'vision')})"
+                    f"(Mode: {self.config.get('hotkey_mode', 'vision')})",
+                    flush=True,
                 )
             except Exception as e:
-                print(f"[Error] Failed to register hotkey '{hk}': {e}")
+                print(f"[Error] Failed to register hotkey '{hk}': {e}", flush=True)
 
     def _on_secret_hotkey(self):
         if not self.is_active or not self.config.get("enable_hotkey_trigger", True):
@@ -1216,7 +1202,7 @@ class ClipboardAIAssistant:
                         if curr_seq != last_seq:
                             last_seq = curr_seq
                             if not self.is_active or not self.config.get(
-                                "enable_copy_trigger", True
+                                "enable_copy_trigger", False
                             ):
                                 continue
                             if self.is_internal_copy:
@@ -1233,7 +1219,7 @@ class ClipboardAIAssistant:
                     time.sleep(0.25)
                     try:
                         if not self.is_active or not self.config.get(
-                            "enable_copy_trigger", True
+                            "enable_copy_trigger", False
                         ):
                             continue
                         if self.is_internal_copy:
@@ -1247,70 +1233,6 @@ class ClipboardAIAssistant:
                         time.sleep(0.3)
 
         threading.Thread(target=listener_loop, daemon=True).start()
-
-    def _start_mouse_gesture_listener(self):
-        """Detects a fast mouse swipe from the left edge of the screen to the right edge."""
-
-        def gesture_loop():
-            left_seen_time = 0.0
-            mouse_ctrl = (
-                pynput_mouse.Controller()
-                if (not IS_WIN and pynput_mouse)
-                else None
-            )
-            cached_width = 1
-            if not IS_WIN:
-                try:
-                    cached_width = max(1, self.root.winfo_screenwidth())
-                except Exception:
-                    cached_width = 1920
-
-            while True:
-                time.sleep(0.02)
-                try:
-                    if not self.is_active or not self.config.get(
-                        "enable_mouse_gesture", True
-                    ):
-                        left_seen_time = 0.0
-                        continue
-
-                    if IS_WIN:
-                        x, y = win32api.GetCursorPos()
-                        try:
-                            monitor = win32api.MonitorFromPoint(
-                                (x, y), win32con.MONITOR_DEFAULTTONEAREST
-                            )
-                            mon_rect = win32api.GetMonitorInfo(monitor)["Monitor"]
-                            mon_left = mon_rect[0]
-                            mon_width = max(1, mon_rect[2] - mon_left)
-                        except Exception:
-                            mon_left = 0
-                            mon_width = max(
-                                1, win32api.GetSystemMetrics(win32con.SM_CXSCREEN)
-                            )
-                    elif mouse_ctrl is not None:
-                        x, _y = mouse_ctrl.position
-                        mon_left = 0
-                        mon_width = cached_width
-                    else:
-                        time.sleep(0.2)
-                        continue
-
-                    rel_x = (x - mon_left) / mon_width
-                    now = time.time()
-
-                    if rel_x <= 0.15:
-                        left_seen_time = now
-                    elif rel_x >= 0.85 and left_seen_time > 0.0:
-                        if now - left_seen_time <= 0.65:
-                            left_seen_time = 0.0
-                            self._ui(self.process_screen_vision)
-                        else:
-                            left_seen_time = 0.0
-                except Exception:
-                    time.sleep(0.1)
-
-        threading.Thread(target=gesture_loop, daemon=True).start()
 
     def _read_clipboard_text(self):
         if IS_WIN:
