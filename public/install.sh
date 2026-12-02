@@ -92,8 +92,11 @@ if [ ! -d "$VENV_DIR" ]; then
   "$PYTHON_BIN" -m venv "$VENV_DIR"
 fi
 
-echo "Installing Python dependencies..."
-"${VENV_DIR}/bin/python" -m pip install --disable-pip-version-check -r "${INSTALL_DIR}/requirements.txt" -q
+echo "Checking Python dependencies..."
+if ! "${VENV_DIR}/bin/python" -c "import requests, PIL" >/dev/null 2>&1 || ( [ "$OS_NAME" = "Linux" ] && ! "${VENV_DIR}/bin/python" -c "import pystray, pynput" >/dev/null 2>&1 ) || ( [ "$OS_NAME" = "Darwin" ] && ! "${VENV_DIR}/bin/python" -c "import pynput" >/dev/null 2>&1 ); then
+  echo "Installing Python dependencies..."
+  "${VENV_DIR}/bin/python" -m pip install --disable-pip-version-check --prefer-binary -r "${INSTALL_DIR}/requirements.txt" -q
+fi
 
 CONFIG_PATH="${INSTALL_DIR}/config.json"
 RAW_KEYS="${1:-${GROQ_API_KEYS:-${GROQ_API_KEY:-}}}"

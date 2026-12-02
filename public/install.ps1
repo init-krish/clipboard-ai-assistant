@@ -6,9 +6,8 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "ClipboardAIAssistant"
 $ZipPath = Join-Path $env:TEMP "clipboard-ai-assistant.zip"
 $ExtractTemp = Join-Path $env:TEMP "clipboard-ai-assistant-extract"
 
-Write-Host "Installing Clipboard AI Assistant to $InstallDir ..." -ForegroundColor Cyan
+Write-Host "[1/4] Checking Python..." -ForegroundColor Cyan
 
-# Ensure Python 3 is available
 function Find-Python {
     foreach ($cmd in @("py", "python", "python3")) {
         $found = Get-Command $cmd -ErrorAction SilentlyContinue
@@ -33,7 +32,7 @@ $PyCmd = Find-Python
 if (-not $PyCmd) {
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Host "Python 3 not found. Installing Python 3.12 via winget..." -ForegroundColor Yellow
+        Write-Host "Installing Python 3.12 via winget..." -ForegroundColor Yellow
         winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements
         $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
         $PyCmd = Find-Python
@@ -45,19 +44,19 @@ if (-not $PyCmd) {
     exit 1
 }
 
-# Download latest release zip
+Write-Host "[2/4] Downloading app..." -ForegroundColor Cyan
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Invoke-WebRequest -Uri $RepoZipUrl -OutFile $ZipPath -UseBasicParsing
 
 if (Test-Path $ExtractTemp) { Remove-Item -Recurse -Force $ExtractTemp }
-Expand-Archive -Path $ZipPath -DestinationPath $ExtractTemp -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $ExtractTemp)
 $ExtractedRoot = Get-ChildItem -Path $ExtractTemp -Directory | Select-Object -First 1
 
 if (-not (Test-Path $InstallDir)) {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 }
 
-# Preserve existing config.json if present
 Copy-Item -Path (Join-Path $ExtractedRoot.FullName "main.py") -Destination (Join-Path $InstallDir "main.py") -Force
 Copy-Item -Path (Join-Path $ExtractedRoot.FullName "requirements.txt") -Destination (Join-Path $InstallDir "requirements.txt") -Force
 Copy-Item -Path (Join-Path $ExtractedRoot.FullName "config.example.json") -Destination (Join-Path $InstallDir "config.example.json") -Force
@@ -65,13 +64,12 @@ Copy-Item -Path (Join-Path $ExtractedRoot.FullName "config.example.json") -Desti
 Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force $ExtractTemp -ErrorAction SilentlyContinue
 
-# Create virtual environment and install dependencies
+Write-Host "[3/4] Preparing dependencies..." -ForegroundColor Cyan
 $VenvDir = Join-Path $InstallDir ".venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
-$VenvPythonW = Join-Path $VenvDir "Scripts\pythonw.exe"
+$VenvPythonW = Join-Path $InstallDir ".venv\Scripts\pythonw.exe"
 
 if (-not (Test-Path $VenvPython)) {
-    Write-Host "Creating Python virtual environment..." -ForegroundColor Cyan
     if ($PyCmd.Count -gt 1) {
         & $PyCmd[0] $PyCmd[1] -m venv $VenvDir
     } else {
@@ -79,8 +77,16 @@ if (-not (Test-Path $VenvPython)) {
     }
 }
 
-Write-Host "Installing dependencies..." -ForegroundColor Cyan
-& $VenvPython -m pip install --disable-pip-version-check -r (Join-Path $InstallDir "requirements.txt") -q
+# Only run pip if any required package is missing
+$DepsOk = $false
+try {
+    & $VenvPython -c "import requests, PIL, pystray, keyboard, win32gui" 2>$null
+    if ($LASTEXITCODE -eq 0) { $DepsOk = $true }
+} catch {}
+
+if (-not $DepsOk) {
+    & $VenvPython -m pip install --disable-pip-version-check --prefer-binary -r (Join-Path $InstallDir "requirements.txt") -q
+}
 
 # Write config.json if keys were supplied via $env:GROQ_API_KEYS
 $ConfigPath = Join-Path $InstallDir "config.json"
@@ -107,14 +113,13 @@ if ($RawKeys -and $RawKeys.Trim().Length -gt 0) {
     }
 }
 
-# Stop any older running instance from this folder
+Write-Host "[4/4] Starting in background..." -ForegroundColor Cyan
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -like "*$InstallDir*main.py*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-# Start detached in background so PowerShell can be closed immediately
 $Launcher = if (Test-Path $VenvPythonW) { $VenvPythonW } else { $VenvPython }
 Start-Process -FilePath $Launcher -ArgumentList "`"$(Join-Path $InstallDir 'main.py')`"" -WorkingDirectory $InstallDir -WindowStyle Hidden
 
-Write-Host "Started in background! Look for the AI icon in your Windows System Tray." -ForegroundColor Green
-Write-Host "You can close PowerShell now. Default hotkey: Z" -ForegroundColor Gray
+Write-Host "Running! Look for the AI icon in your Windows System Tray (hotkey: Z)." -ForegroundColor Green
+Write-Host "You can close PowerShell now." -ForegroundColor Gray
