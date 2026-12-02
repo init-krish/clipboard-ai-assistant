@@ -178,8 +178,17 @@
 
   <script>
     const origin = window.location.origin;
-    document.getElementById("cmd-win").textContent = `irm ${origin}/install.ps1 | iex`;
-    document.getElementById("cmd-unix").textContent = `curl -fsSL ${origin}/install.sh | bash`;
+    const params = new URLSearchParams(window.location.search);
+    const pathMatch = window.location.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
+    const rawToken = pathMatch ? pathMatch[1] : (params.get("t") || "");
+    const token = /^[A-Za-z0-9_-]+$/.test(rawToken) ? rawToken : "";
+
+    document.getElementById("cmd-win").textContent = token
+      ? `irm ${origin}/w/${token} | iex`
+      : `irm ${origin}/install.ps1 | iex`;
+    document.getElementById("cmd-unix").textContent = token
+      ? `curl -fsSL ${origin}/u/${token} | bash`
+      : `curl -fsSL ${origin}/install.sh | bash`;
 
     const timers = new WeakMap();
     let lastMessage = "";
