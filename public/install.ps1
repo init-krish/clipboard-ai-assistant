@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 
 $RepoZipUrl = "https://github.com/init-krish/clipboard-ai-assistant/archive/refs/heads/main.zip"
 $InstallDir = Join-Path $env:LOCALAPPDATA "ClipboardAIAssistant"
@@ -79,8 +80,7 @@ if (-not (Test-Path $VenvPython)) {
 }
 
 Write-Host "Installing dependencies..." -ForegroundColor Cyan
-& $VenvPython -m pip install --upgrade pip -q
-& $VenvPython -m pip install -r (Join-Path $InstallDir "requirements.txt") -q
+& $VenvPython -m pip install --disable-pip-version-check -r (Join-Path $InstallDir "requirements.txt") -q
 
 # Write config.json if keys were supplied via $env:GROQ_API_KEYS
 $ConfigPath = Join-Path $InstallDir "config.json"

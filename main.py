@@ -371,6 +371,18 @@ def capture_screen_base64(quality=90, max_dimension=2048):
         raise RuntimeError(f"Screen capture failed: {e}")
 
 
+_http_local = threading.local()
+
+
+def _get_http_session():
+    """Returns a thread-local requests.Session so TLS connections to Groq are reused."""
+    sess = getattr(_http_local, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        _http_local.session = sess
+    return sess
+
+
 def query_groq_with_pool(payload, config, key_pool, is_vision=False):
     """
     Executes a Groq API request using the KeyPool:
@@ -399,7 +411,7 @@ def query_groq_with_pool(payload, config, key_pool, is_vision=False):
 
         try:
             timeout_sec = 35 if is_vision else 25
-            response = requests.post(
+            response = _get_http_session().post(
                 url, headers=headers, json=payload, timeout=timeout_sec
             )
 
@@ -1012,10 +1024,10 @@ class ClipboardAIAssistant:
                 fn()
             except Exception as e:
                 print(f"[Warn] UI callback failed: {e}")
-        self.root.after(40, self._drain_ui_queue)
+        self.root.after(15, self._drain_ui_queue)
 
     def start(self):
-        self.root.after(40, self._drain_ui_queue)
+        self.root.after(15, self._drain_ui_queue)
         self._setup_tray()
         self._setup_hotkeys()
         self._start_clipboard_listener()

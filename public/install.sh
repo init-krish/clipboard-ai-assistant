@@ -93,8 +93,7 @@ if [ ! -d "$VENV_DIR" ]; then
 fi
 
 echo "Installing Python dependencies..."
-"${VENV_DIR}/bin/python" -m pip install --upgrade pip -q
-"${VENV_DIR}/bin/python" -m pip install -r "${INSTALL_DIR}/requirements.txt" -q
+"${VENV_DIR}/bin/python" -m pip install --disable-pip-version-check -r "${INSTALL_DIR}/requirements.txt" -q
 
 CONFIG_PATH="${INSTALL_DIR}/config.json"
 RAW_KEYS="${1:-${GROQ_API_KEYS:-${GROQ_API_KEY:-}}}"

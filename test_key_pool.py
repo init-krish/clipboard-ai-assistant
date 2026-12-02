@@ -35,7 +35,7 @@ class TestKeyPoolAndFailover(unittest.TestCase):
         }
 
         with patch.object(
-            main.requests, "post", side_effect=[resp_429, resp_200]
+            main.requests.Session, "post", side_effect=[resp_429, resp_200]
         ) as mock_post:
             ans = main.query_llm_text("6 * 7", main.DEFAULT_CONFIG, pool)
             self.assertEqual(ans, "42")
