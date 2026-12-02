@@ -1,0 +1,12 @@
+config.json
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+.DS_Store
+.vercel
+dist/
+build/
+*.spec
