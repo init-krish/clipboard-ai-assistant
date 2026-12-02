@@ -5,7 +5,7 @@ Converted from Chrome Extension with 100% feature preservation + Vision Mode + M
   * Automatically picks the API key with the MAXIMUM remaining quota
   * Tracks live Groq rate limit headers (x-ratelimit-remaining-tokens / requests)
   * Seamless zero-downtime failover: if key A hits a rate limit (429), it immediately retries with key B
-- Vision Mode on Hotkey (Q+W): Captures screen & queries Groq Vision (qwen/qwen3.8-27b)
+- Vision Mode on Hotkey (Z): Captures screen & queries Groq Vision (qwen/qwen3.8-27b)
   * NO Ctrl+C simulated
   * NO clipboard access
   * NO DOM interaction (completely immune to copy blockers)
@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     "enable_copy_trigger": True,
     "enable_hotkey_trigger": True,
     "enable_mouse_gesture": True,
-    "hotkey": "q+w",
+    "hotkey": "z",
     "hotkey_mode": "vision",
 }
 
@@ -755,7 +755,7 @@ class SettingsDialog:
 
         tk.Label(
             trig_frame,
-            text="Hotkey (Q+W) Operating Mode:",
+            text="Hotkey (Z) Operating Mode:",
             bg="#f8f9fa",
             font=(UI_FONT, 9, "bold"),
         ).pack(anchor="w", padx=8, pady=(4, 2))
@@ -810,7 +810,7 @@ class SettingsDialog:
 
         hotkey_sub = tk.Frame(trig_frame, bg="#f8f9fa")
         hotkey_sub.pack(anchor="w", padx=28, pady=(0, 4))
-        self.hotkey_var = tk.StringVar(value=self.config.get("hotkey", "q+w"))
+        self.hotkey_var = tk.StringVar(value=self.config.get("hotkey", "z"))
         tk.Entry(
             hotkey_sub, textvariable=self.hotkey_var, width=12, font=(UI_FONT, 9)
         ).pack(side="left")
@@ -982,7 +982,7 @@ class ClipboardAIAssistant:
     - Oversees Tkinter overlay
     - Multi-API Key Pool (Quota tracking + 429 auto-failover)
     - Background clipboard listener (for Copy text queries)
-    - Secret Q+W hotkey hook (Vision Screen Capture or Text)
+    - Secret Z hotkey hook (Vision Screen Capture or Text)
     - System tray icon (Windows/Linux)
     """
 
@@ -1041,7 +1041,7 @@ class ClipboardAIAssistant:
         if not self.config.get("enable_hotkey_trigger", True):
             return
 
-        hk = self.config.get("hotkey", "q+w").strip().lower()
+        hk = self.config.get("hotkey", "z").strip().lower()
         if IS_WIN and win_keyboard:
             try:
                 self.hotkey_handle = win_keyboard.add_hotkey(

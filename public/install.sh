@@ -84,7 +84,7 @@ if keys:
         "enable_copy_trigger": True,
         "enable_hotkey_trigger": True,
         "enable_mouse_gesture": True,
-        "hotkey": "q+w",
+        "hotkey": "z",
         "hotkey_mode": "vision",
     }
     with open(os.environ["CONFIG_PATH"], "w", encoding="utf-8") as f:
@@ -101,7 +101,7 @@ nohup "${VENV_DIR}/bin/python" "${INSTALL_DIR}/main.py" > "${INSTALL_DIR}/app.lo
 disown || true
 
 echo "Clipboard AI Assistant started in the background!"
-echo "Logs: ${INSTALL_DIR}/app.log | Default hotkey: Q+W"
+echo "Logs: ${INSTALL_DIR}/app.log | Default hotkey: Z"
 if [ "$OS_NAME" = "Darwin" ]; then
   echo "macOS note: Grant Accessibility and Screen Recording permissions to Terminal/Python in System Settings -> Privacy & Security."
 fi

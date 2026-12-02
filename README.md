@@ -4,7 +4,7 @@ Cross-platform desktop assistant for **Windows**, **macOS**, and **Ubuntu / Linu
 
 ## Features
 - **Multi-API Key Pool (`KeyPool`)**: Picks the key with the highest `x-ratelimit-remaining-tokens` and automatically fails over on `429`, `401`, or `403`.
-- **Vision Mode (`Q+W` default hotkey)**: Captures the screen, transcribes via `qwen/qwen3.8-27b`, and solves via `openai/gpt-oss-120b`.
+- **Vision Mode (`Z` default hotkey)**: Captures the screen, transcribes via `qwen/qwen3.8-27b`, and solves via `openai/gpt-oss-120b`.
 - **Copy Trigger**: Auto-queries on `Ctrl+C` (Windows/Linux) or `Cmd+C` (macOS).
 - **Mouse Swipe Trigger**: Fast swipe from left edge to right edge of screen.
 - **Floating HUD Overlay**: Non-focus-stealing, auto-hiding overlay (with Win32 `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` and `SetWindowDisplayAffinity` on Windows).

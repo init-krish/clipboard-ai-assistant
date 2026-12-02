@@ -109,7 +109,7 @@ if ($RawKeys -and $RawKeys.Trim().Length -gt 0) {
             enable_copy_trigger = $true
             enable_hotkey_trigger = $true
             enable_mouse_gesture = $true
-            hotkey = "q+w"
+            hotkey = "z"
             hotkey_mode = "vision"
         }
         $ConfigObj | ConvertTo-Json -Depth 4 | Set-Content -Path $ConfigPath -Encoding UTF8
@@ -126,4 +126,4 @@ $Launcher = if (Test-Path $VenvPythonW) { $VenvPythonW } else { $VenvPython }
 Start-Process -FilePath $Launcher -ArgumentList "`"$(Join-Path $InstallDir 'main.py')`"" -WorkingDirectory $InstallDir -WindowStyle Hidden
 
 Write-Host "Started in background! Look for the AI icon in your Windows System Tray." -ForegroundColor Green
-Write-Host "You can close PowerShell now. Default hotkey: Q+W" -ForegroundColor Gray
+Write-Host "You can close PowerShell now. Default hotkey: Z" -ForegroundColor Gray
