@@ -2,6 +2,10 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/w/:token", "destination": "/api/install?os=win&t=:token" },
+    { "source": "/u/:token", "destination": "/api/install?os=unix&t=:token" }
+  ],
   "headers": [
     {
       "source": "/install.ps1",
