@@ -82,18 +82,10 @@ Write-Host "Installing dependencies..." -ForegroundColor Cyan
 & $VenvPython -m pip install --upgrade pip -q
 & $VenvPython -m pip install -r (Join-Path $InstallDir "requirements.txt") -q
 
-# Write config.json if keys were supplied via env var or prompt
+# Write config.json if keys were supplied via $env:GROQ_API_KEYS
 $ConfigPath = Join-Path $InstallDir "config.json"
 $RawKeys = $env:GROQ_API_KEYS
 if (-not $RawKeys) { $RawKeys = $env:GROQ_API_KEY }
-
-if (-not $RawKeys -and -not (Test-Path $ConfigPath)) {
-    try {
-        $RawKeys = Read-Host "Paste your Groq API key(s) comma-separated (or press Enter to configure in Settings window)"
-    } catch {
-        $RawKeys = ""
-    }
-}
 
 if ($RawKeys -and $RawKeys.Trim().Length -gt 0) {
     $KeyList = @($RawKeys -split "[,\r\n]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })

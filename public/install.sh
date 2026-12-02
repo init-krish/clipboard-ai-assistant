@@ -59,12 +59,7 @@ echo "Installing Python dependencies..."
 "${VENV_DIR}/bin/python" -m pip install -r "${INSTALL_DIR}/requirements.txt" -q
 
 CONFIG_PATH="${INSTALL_DIR}/config.json"
-RAW_KEYS="${GROQ_API_KEYS:-${GROQ_API_KEY:-}}"
-
-if [ -z "$RAW_KEYS" ] && [ ! -f "$CONFIG_PATH" ] && [ -r /dev/tty ]; then
-  printf "Paste Groq API key(s) comma-separated (or press Enter to set in GUI): " > /dev/tty
-  IFS= read -r RAW_KEYS < /dev/tty || true
-fi
+RAW_KEYS="${1:-${GROQ_API_KEYS:-${GROQ_API_KEY:-}}}"
 
 if [ -n "${RAW_KEYS// }" ]; then
   RAW_KEYS="$RAW_KEYS" CONFIG_PATH="$CONFIG_PATH" python3 - <<'PY'
