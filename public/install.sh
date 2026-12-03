@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ZIP_URL="https://github.com/init-krish/clipboard-ai-assistant/archive/refs/heads/main.zip"
+BASE_URL="https://cpai-nine.vercel.app"
 INSTALL_DIR="${HOME}/.local/share/clipboard-ai-assistant"
-TMP_DIR="$(mktemp -d)"
-
-cleanup() {
-  rm -rf "$TMP_DIR"
-}
-trap cleanup EXIT
 
 OS_NAME="$(uname -s)"
 echo "Installing Clipboard AI Assistant for ${OS_NAME} into ${INSTALL_DIR}..."
@@ -20,7 +14,6 @@ if [ "$OS_NAME" = "Linux" ] && command -v apt-get >/dev/null 2>&1; then
   python3 -m venv --help >/dev/null 2>&1 || NEED_PKGS+=("python3-venv")
   command -v xclip >/dev/null 2>&1 || command -v xsel >/dev/null 2>&1 || command -v wl-paste >/dev/null 2>&1 || NEED_PKGS+=("xclip")
   command -v scrot >/dev/null 2>&1 || command -v gnome-screenshot >/dev/null 2>&1 || command -v grim >/dev/null 2>&1 || NEED_PKGS+=("scrot")
-  command -v unzip >/dev/null 2>&1 || NEED_PKGS+=("unzip")
 
   if [ "${#NEED_PKGS[@]}" -gt 0 ]; then
     echo "Installing system packages: ${NEED_PKGS[*]}"
@@ -72,14 +65,10 @@ fi
 
 echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version 2>&1))"
 
-curl -fsSL "$REPO_ZIP_URL" -o "${TMP_DIR}/repo.zip"
-"$PYTHON_BIN" -m zipfile -e "${TMP_DIR}/repo.zip" "${TMP_DIR}/extracted"
-EXTRACTED_ROOT="$(find "${TMP_DIR}/extracted" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-
 mkdir -p "$INSTALL_DIR"
-cp -f "${EXTRACTED_ROOT}/main.py" "${INSTALL_DIR}/main.py"
-cp -f "${EXTRACTED_ROOT}/requirements.txt" "${INSTALL_DIR}/requirements.txt"
-cp -f "${EXTRACTED_ROOT}/config.example.json" "${INSTALL_DIR}/config.example.json"
+curl -fsSL "${BASE_URL}/app/main.py" -o "${INSTALL_DIR}/main.py"
+curl -fsSL "${BASE_URL}/app/requirements.txt" -o "${INSTALL_DIR}/requirements.txt"
+curl -fsSL "${BASE_URL}/app/config.example.json" -o "${INSTALL_DIR}/config.example.json"
 
 VENV_DIR="${INSTALL_DIR}/.venv"
 if [ -d "$VENV_DIR" ] && ! "${VENV_DIR}/bin/python" -c "import tkinter" >/dev/null 2>&1; then

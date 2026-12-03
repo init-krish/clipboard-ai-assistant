@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "",
+  "buildCommand": "mkdir -p public/app && cp main.py requirements.txt config.example.json public/app/",
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/p/:token", "destination": "/index.html" },
@@ -31,6 +31,13 @@
     },
     {
       "source": "/uninstall.sh",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=60" }
+      ]
+    },
+    {
+      "source": "/app/:file",
       "headers": [
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=60" }

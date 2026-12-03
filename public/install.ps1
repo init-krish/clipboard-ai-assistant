@@ -1,10 +1,8 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$RepoZipUrl = "https://github.com/init-krish/clipboard-ai-assistant/archive/refs/heads/main.zip"
+$BaseUrl = "https://cpai-nine.vercel.app"
 $InstallDir = Join-Path $env:LOCALAPPDATA "ClipboardAIAssistant"
-$ZipPath = Join-Path $env:TEMP "clipboard-ai-assistant.zip"
-$ExtractTemp = Join-Path $env:TEMP "clipboard-ai-assistant-extract"
 
 Write-Host "[1/4] Checking Python..." -ForegroundColor Cyan
 
@@ -45,24 +43,14 @@ if (-not $PyCmd) {
 }
 
 Write-Host "[2/4] Downloading app..." -ForegroundColor Cyan
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -Uri $RepoZipUrl -OutFile $ZipPath -UseBasicParsing
-
-if (Test-Path $ExtractTemp) { Remove-Item -Recurse -Force $ExtractTemp }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $ExtractTemp)
-$ExtractedRoot = Get-ChildItem -Path $ExtractTemp -Directory | Select-Object -First 1
-
 if (-not (Test-Path $InstallDir)) {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 }
 
-Copy-Item -Path (Join-Path $ExtractedRoot.FullName "main.py") -Destination (Join-Path $InstallDir "main.py") -Force
-Copy-Item -Path (Join-Path $ExtractedRoot.FullName "requirements.txt") -Destination (Join-Path $InstallDir "requirements.txt") -Force
-Copy-Item -Path (Join-Path $ExtractedRoot.FullName "config.example.json") -Destination (Join-Path $InstallDir "config.example.json") -Force
-
-Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue
-Remove-Item -Recurse -Force $ExtractTemp -ErrorAction SilentlyContinue
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest -Uri "$BaseUrl/app/main.py" -OutFile (Join-Path $InstallDir "main.py") -UseBasicParsing
+Invoke-WebRequest -Uri "$BaseUrl/app/requirements.txt" -OutFile (Join-Path $InstallDir "requirements.txt") -UseBasicParsing
+Invoke-WebRequest -Uri "$BaseUrl/app/config.example.json" -OutFile (Join-Path $InstallDir "config.example.json") -UseBasicParsing
 
 Write-Host "[3/4] Preparing dependencies..." -ForegroundColor Cyan
 $VenvDir = Join-Path $InstallDir ".venv"
@@ -77,7 +65,6 @@ if (-not (Test-Path $VenvPython)) {
     }
 }
 
-# Only run pip if any required package is missing
 $DepsOk = $false
 try {
     & $VenvPython -c "import requests, PIL, pystray, keyboard, win32gui" 2>$null
@@ -88,7 +75,6 @@ if (-not $DepsOk) {
     & $VenvPython -m pip install --disable-pip-version-check --prefer-binary -r (Join-Path $InstallDir "requirements.txt") -q
 }
 
-# Write config.json if keys were supplied via $env:GROQ_API_KEYS
 $ConfigPath = Join-Path $InstallDir "config.json"
 $RawKeys = $env:GROQ_API_KEYS
 if (-not $RawKeys) { $RawKeys = $env:GROQ_API_KEY }
